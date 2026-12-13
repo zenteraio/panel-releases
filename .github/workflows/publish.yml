@@ -1,0 +1,30 @@
+name: Publish panel release
+
+# Lives on main of zenteraio/smart-home-tashkent-releases. Deploy panel of zenteraio/smart-home-tashkent pushes the encrypted release files
+# as one commit on top of main to the incoming branch, so this file is part of the pushed commit, which is where GitHub reads a push
+# workflow from; it publishes the files as a release, so Shuttle downloads them from releases/latest/download without a token (ADR 0007).
+on:
+  push:
+    branches: [incoming]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(cat RELEASE)"
+          gh release create "$tag" panel.apk.enc panel-config.json.enc panel-update.json.enc \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --latest \
+            --notes "Encrypted panel release $tag. Readable only with the house key."
